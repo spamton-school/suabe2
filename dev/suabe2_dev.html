@@ -4866,7 +4866,7 @@ loadSuabeDataUri();
         </div>
         <div class="spacer"></div>
         <div class="controls-group">
-            <button id="devtoolsBtn" class="bar-btn" title="Toggle DevTools (Eruda)">
+            <button id="devtoolsBtn" class="bar-btn" title="Inspect iframe elements (same-origin only)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="16 18 22 12 16 6"></polyline>
                     <polyline points="8 6 2 12 8 18"></polyline>
@@ -5264,65 +5264,113 @@ loadSuabeDataUri();
                 }).catch(function() {});
             }
 
-            // DevTools (Eruda) Toggle - Injects into iframe content when same-origin
+            // DevTools inspector targets the embedded page only; cross-origin inspection is blocked by the browser.
             var devtoolsBtn = document.getElementById('devtoolsBtn');
-            if (devtoolsBtn) {
-                devtoolsBtn.addEventListener('click', function() {
-                    var targetDoc = null;
-                    var targetWin = null;
+            var devtoolsRequested = false;
+            var devtoolsPendingWin = null;
 
+            function setDevtoolsButton(active, title) {
+                if (!devtoolsBtn) return;
+                devtoolsBtn.classList.toggle('active-tool', !!active);
+                devtoolsBtn.title = title || (active ? 'Hide iframe inspector' : 'Inspect iframe elements (same-origin only)');
+            }
+
+            function getInspectableFrame() {
+                try {
+                    if (!iframe || !iframe.contentWindow || !iframe.contentDocument) return null;
+                    var frameDoc = iframe.contentDocument;
+                    // Accessing documentElement intentionally performs the same-origin security check.
+                    void frameDoc.documentElement;
+                    if (!frameDoc.documentElement) return null;
+                    return { win: iframe.contentWindow, doc: frameDoc };
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function syncIframeInspector() {
+                var target = getInspectableFrame();
+                if (!target) {
+                    setDevtoolsButton(false, 'Cannot inspect this cross-origin iframe; browser security blocks access.');
+                    return;
+                }
+
+                if (!devtoolsRequested) {
+                    if (target.win.eruda && target.win.eruda._isInit) {
+                        try { target.win.eruda.hide(); } catch (e) {}
+                    }
+                    setDevtoolsButton(false);
+                    return;
+                }
+
+                if (target.win.eruda) {
                     try {
-                        if (iframe && iframe.contentDocument && iframe.contentWindow) {
-                            var test = iframe.contentDocument.title;
-                            targetDoc = iframe.contentDocument;
-                            targetWin = iframe.contentWindow;
+                        if (!target.win.eruda._isInit) target.win.eruda.init();
+                        target.win.eruda.show();
+                        setDevtoolsButton(true);
+                    } catch (e) {
+                        devtoolsRequested = false;
+                        setDevtoolsButton(false, 'Could not start the iframe inspector. Click to retry.');
+                        console.error('Eruda init error:', e);
+                    }
+                    return;
+                }
+
+                if (devtoolsPendingWin === target.win) return;
+                devtoolsPendingWin = target.win;
+                var script = target.doc.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/eruda';
+                script.onload = function() {
+                    if (devtoolsPendingWin === target.win) devtoolsPendingWin = null;
+                    var current = getInspectableFrame();
+                    if (!current || current.win !== target.win || current.doc !== target.doc) return;
+                    if (!target.win.eruda) {
+                        devtoolsRequested = false;
+                        setDevtoolsButton(false, 'The iframe inspector library could not be initialized.');
+                        return;
+                    }
+                    try {
+                        if (!target.win.eruda._isInit) target.win.eruda.init();
+                        if (devtoolsRequested) {
+                            target.win.eruda.show();
+                            setDevtoolsButton(true);
+                        } else {
+                            target.win.eruda.hide();
+                            setDevtoolsButton(false);
                         }
                     } catch (e) {
-                        targetDoc = null;
-                        targetWin = null;
+                        devtoolsRequested = false;
+                        setDevtoolsButton(false, 'Could not start the iframe inspector. Click to retry.');
+                        console.error('Eruda init error:', e);
                     }
+                };
+                script.onerror = function() {
+                    if (devtoolsPendingWin === target.win) devtoolsPendingWin = null;
+                    devtoolsRequested = false;
+                    setDevtoolsButton(false, 'Could not load the iframe inspector. Check your connection and retry.');
+                };
+                (target.doc.head || target.doc.body || target.doc.documentElement).appendChild(script);
+                setDevtoolsButton(true, 'Loading iframe inspector…');
+            }
 
-                    // Fallback to top window for cross-origin URLs
-                    if (!targetDoc || !targetWin) {
-                        targetDoc = document;
-                        targetWin = window;
+            if (devtoolsBtn) {
+                devtoolsBtn.title = 'Inspect iframe elements (same-origin only)';
+                devtoolsBtn.addEventListener('click', function() {
+                    if (!getInspectableFrame()) {
+                        devtoolsRequested = false;
+                        setDevtoolsButton(false, 'Cannot inspect this cross-origin iframe; browser security blocks access.');
+                        console.warn('SUABE DevTools: the embedded page is cross-origin; inspectable DOM access is blocked by browser security.');
+                        return;
                     }
+                    devtoolsRequested = !devtoolsRequested;
+                    syncIframeInspector();
+                });
+            }
 
-                    if (!targetWin.eruda) {
-                        var script = targetDoc.createElement('script');
-                        script.src = 'https://cdn.jsdelivr.net/npm/eruda';
-                        script.onload = function() {
-                            try {
-                                if (targetWin.eruda) {
-                                    targetWin.eruda.init();
-                                    targetWin.eruda.show();
-                                    devtoolsBtn.classList.add('active-tool');
-                                }
-                            } catch (err) {
-                                console.error('Eruda init error:', err);
-                            }
-                        };
-                        (targetDoc.head || targetDoc.body || targetDoc.documentElement).appendChild(script);
-                    } else {
-                        try {
-                            if (targetWin.eruda._isInit) {
-                                var entry = targetWin.eruda._entryBtn ? targetWin.eruda._entryBtn.get() : null;
-                                if (entry && entry.style.display !== 'none') {
-                                    targetWin.eruda.hide();
-                                    devtoolsBtn.classList.remove('active-tool');
-                                } else {
-                                    targetWin.eruda.show();
-                                    devtoolsBtn.classList.add('active-tool');
-                                }
-                            } else {
-                                targetWin.eruda.init();
-                                targetWin.eruda.show();
-                                devtoolsBtn.classList.add('active-tool');
-                            }
-                        } catch (e) {
-                            console.error('Eruda toggle error:', e);
-                        }
-                    }
+            if (iframe) {
+                iframe.addEventListener('load', function() {
+                    // A navigation replaces the iframe document and any injected scripts; reattach if inspection is enabled.
+                    setTimeout(syncIframeInspector, 0);
                 });
             }
 

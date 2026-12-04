@@ -275,10 +275,9 @@ The dev build contains experimental features and forward-looking additions.
 
 23. **Viewer DevTools Toggle (`#devtoolsBtn`)**:
     - Added dedicated code inspect button (`#devtoolsBtn`, icon `</>`) to the viewer topbar `.controls-group`.
-    - Automatically checks `iframe.contentDocument` / `iframe.contentWindow` to inject the Eruda developer tools directly inside the iframe content for all same-origin pages (Blob URLs, GN games, uploaded HTML files, ROM emulators, Flash wrappers).
-    - Enables full inspection of the actual game/content DOM elements, game console logs, network requests, and local storage directly inside the player iframe without breaking cloaking or requiring browser extensions.
-    - Gracefully falls back to injecting into the top-level viewer window for cross-origin URLs where iframe DOM access is restricted by browser security policies.
-    - Toggles visibility on subsequent clicks with an active glow indicator.
+    - Injects Eruda into the actual player iframe only when the iframe is same-origin and its document is accessible (Blob URLs, same-origin game HTML, uploaded HTML files, emulator/Flash wrappers).
+    - Uses explicit toggle state, so successive clicks reliably show and hide the iframe inspector. When enabled, it reinjects Eruda after iframe navigation and keeps the button indicator synchronized.
+    - Does not fall back to inspecting SUABE's parent UI when the iframe is cross-origin. The button tooltip explains that browser same-origin security prevents inspecting a cross-origin page or a nested cross-origin game frame; those pages must be served/fetched into a same-origin document to inspect their DOM.
 
 24. **Viewer Topbar Status Widget (Clock & Battery)**:
     - Integrated `.topbar-status-widget` in the viewer navigation bar:
