@@ -759,9 +759,12 @@
             max-height: calc(100vh - 190px);
             overflow-y: auto;
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+            grid-template-columns: repeat(auto-fill, 112px);
+            grid-auto-rows: auto;
+            align-content: start;
             gap: 10px;
             padding-right: 4px;
+            overflow-anchor: none;
         }
 
         .game-card {
@@ -772,8 +775,12 @@
             cursor: pointer;
             display: flex;
             flex-direction: column;
+            width: 112px;
+            height: 154px;
+            box-sizing: border-box;
             transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
             user-select: none;
+            contain: layout paint style;
         }
 
         .game-card:hover {
@@ -783,8 +790,11 @@
         }
 
         .game-card-thumb-wrap {
-            width: 100%;
-            height: 75px;
+            position: relative;
+            width: 110px;
+            height: 110px;
+            flex: 0 0 110px;
+            aspect-ratio: 1 / 1;
             background: #141414;
             overflow: hidden;
             display: flex;
@@ -792,9 +802,20 @@
             justify-content: center;
         }
 
+        .game-card-thumb-wrap.is-loading::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(100deg, #171717 20%, #292929 38%, #171717 58%);
+            background-size: 200% 100%;
+            animation: gameThumbShimmer 1.25s linear infinite;
+        }
+
+        @keyframes gameThumbShimmer { to { background-position-x: -200%; } }
+
         .game-card-thumb {
-            width: 100%;
-            height: 100%;
+            width: 110px;
+            height: 110px;
             object-fit: cover;
             display: block;
         }
@@ -6103,9 +6124,14 @@ loadSuabeDataUri();
         const GN_HTML_BASE = 'https://cdn.jsdelivr.net/gh/spamtolan/gn-html@main';
         let gnZonesList = [];
         let gnFilteredZones = [];
-        let gnDisplayedCount = 0;
-        const GN_BATCH_SIZE = 40;
+        const GN_CARD_WIDTH = 112;
+        const GN_CARD_HEIGHT = 154;
+        const GN_CARD_GAP = 10;
+        const GN_OVERSCAN_ROWS = 3;
         let isFetchingGnZones = false;
+        let gnRenderFrame = 0;
+        let gnRenderedStart = -1;
+        let gnRenderedEnd = -1;
 
         function initGamesCatalog(forceRefresh = false) {
             if (gnZonesList.length > 0 && !forceRefresh) {
@@ -6176,6 +6202,12 @@ loadSuabeDataUri();
         function onGnZonesLoaded() {
             if (gamesCountBadge) gamesCountBadge.textContent = gnZonesList.length;
 
+            // Sort alphabetically by name (natural, case-insensitive) once on load.
+            // filterAndRenderGames() preserves this order for both default and filtered views.
+            gnZonesList.sort((a, b) =>
+                String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base', numeric: true })
+            );
+
             if (gamesTagSelect) {
                 const tagCounts = new Map();
                 gnZonesList.forEach(z => {
@@ -6221,51 +6253,73 @@ loadSuabeDataUri();
                 return matchesQuery && matchesTag;
             });
 
-            if (gamesGrid) gamesGrid.innerHTML = '';
-            gnDisplayedCount = 0;
+            gnRenderedStart = -1;
+            gnRenderedEnd = -1;
+            if (gamesGrid) gamesGrid.scrollTop = 0;
             renderMoreGames();
         }
 
         function renderMoreGames() {
-            if (!gamesGrid || gnDisplayedCount >= gnFilteredZones.length) return;
-
-            const nextBatch = gnFilteredZones.slice(gnDisplayedCount, gnDisplayedCount + GN_BATCH_SIZE);
-            gnDisplayedCount += nextBatch.length;
-
+            if (!gamesGrid) return;
             if (gnFilteredZones.length === 0) {
                 gamesGrid.innerHTML = '<div class="games-loading">No games match your search.</div>';
                 return;
             }
-
-            const frag = document.createDocumentFragment();
-            nextBatch.forEach(zone => {
+            // Virtualize the scrollable grid: retain only visible cards and three overscan rows.
+            const columns = Math.max(1, Math.floor((gamesGrid.clientWidth + GN_CARD_GAP) / (GN_CARD_WIDTH + GN_CARD_GAP)));
+            const stride = GN_CARD_HEIGHT + GN_CARD_GAP;
+            const firstRow = Math.floor(gamesGrid.scrollTop / stride);
+            const visibleRows = Math.ceil(gamesGrid.clientHeight / stride);
+            const totalRows = Math.ceil(gnFilteredZones.length / columns);
+            const startRow = Math.max(0, firstRow - GN_OVERSCAN_ROWS);
+            const endRow = Math.min(totalRows, firstRow + visibleRows + GN_OVERSCAN_ROWS);
+            const start = startRow * columns;
+            const end = Math.min(gnFilteredZones.length, endRow * columns);
+            if (start === gnRenderedStart && end === gnRenderedEnd) return;
+            gnRenderedStart = start;
+            gnRenderedEnd = end;
+            const fragment = document.createDocumentFragment();
+            const topSpacer = document.createElement('div');
+            topSpacer.className = 'games-virtual-spacer';
+            topSpacer.style.cssText = `grid-column:1 / -1;height:${Math.max(0, startRow * stride - GN_CARD_GAP)}px;`;
+            fragment.appendChild(topSpacer);
+            gnFilteredZones.slice(start, end).forEach(zone => {
                 const card = document.createElement('div');
                 card.className = 'game-card';
                 const tags = getZoneTags(zone);
                 card.title = zone.name + (tags.length > 0 ? ' • ' + tags.join(', ') : '');
-
                 const coverUrl = zone.cover ? zone.cover.replace('{COVER_URL}', GN_COVER_BASE) : '';
                 const tagDisplay = tags.length > 0 ? tags[0].toUpperCase() : 'GAME';
-
                 card.innerHTML = `
-                    <div class="game-card-thumb-wrap">
-                        <img class="game-card-thumb" src="${coverUrl}" alt="${zone.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                    <div class="game-card-thumb-wrap is-loading">
+                        <img class="game-card-thumb" src="${coverUrl}" alt="${zone.name}" loading="lazy">
                         <div class="game-card-thumb-fallback" style="display:none;">🎮</div>
                     </div>
                     <div class="game-card-info">
                         <div class="game-card-title">${zone.name}</div>
                         <div class="game-card-tag">${tagDisplay}</div>
-                    </div>
-                `;
-
-                card.addEventListener('click', () => {
-                    launchGnGame(zone);
-                });
-
-                frag.appendChild(card);
+                    </div>`;
+                const img = card.querySelector('.game-card-thumb');
+                const wrap = card.querySelector('.game-card-thumb-wrap');
+                img.addEventListener('load', () => wrap.classList.remove('is-loading'), { once: true });
+                img.addEventListener('error', () => {
+                    wrap.classList.remove('is-loading');
+                    img.style.display = 'none';
+                    card.querySelector('.game-card-thumb-fallback').style.display = 'flex';
+                }, { once: true });
+                if (!coverUrl) {
+                    img.style.display = 'none';
+                    card.querySelector('.game-card-thumb-fallback').style.display = 'flex';
+                    wrap.classList.remove('is-loading');
+                }
+                card.addEventListener('click', () => launchGnGame(zone));
+                fragment.appendChild(card);
             });
-
-            gamesGrid.appendChild(frag);
+            const bottomSpacer = document.createElement('div');
+            bottomSpacer.className = 'games-virtual-spacer';
+            bottomSpacer.style.cssText = `grid-column:1 / -1;height:${Math.max(0, (totalRows - endRow) * stride - GN_CARD_GAP)}px;`;
+            fragment.appendChild(bottomSpacer);
+            gamesGrid.replaceChildren(fragment);
         }
 
         function launchGnGame(zone) {
@@ -6303,12 +6357,20 @@ loadSuabeDataUri();
             }
         }
 
+        // Render on demand while scrolling, with requestAnimationFrame throttling and bounded DOM.
         if (gamesGrid) {
             gamesGrid.addEventListener('scroll', () => {
-                if (gamesGrid.scrollTop + gamesGrid.clientHeight >= gamesGrid.scrollHeight - 80) {
+                if (gnRenderFrame) return;
+                gnRenderFrame = requestAnimationFrame(() => {
+                    gnRenderFrame = 0;
                     renderMoreGames();
-                }
-            });
+                });
+            }, { passive: true });
+            window.addEventListener('resize', () => {
+                gnRenderedStart = -1;
+                gnRenderedEnd = -1;
+                renderMoreGames();
+            }, { passive: true });
         }
 
         let searchDebounceTimer = null;
