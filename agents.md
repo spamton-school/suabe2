@@ -254,7 +254,7 @@ The dev build contains experimental features and forward-looking additions.
       - **Virtualized infinite scrolling**: the full local catalog remains searchable, while `renderMoreGames()` computes the visible row range plus three overscan rows and maintains top/bottom spacer elements. Scroll updates are requestAnimationFrame-throttled, and off-screen card DOM nodes are culled and recreated as needed, keeping DOM size bounded even for very large catalogs. Grid column count adapts to available width while each card's dimensions remain fixed.
       - Clicking any game card resolves `{COVER_URL}` and `{HTML_URL}` and fetches game HTML directly from jsDelivr CDN to launch same-origin via `openFileAsHtml` (with automatic `<base href>` injection for CDN assets), ensuring pointer lock, keyboard lock, full game permissions, and in-game DevTools element inspection work out-of-the-box. Falls back cleanly to URL iframe embed for external sites.
       - Offline caching under `suabe2_gn_zones_cache` in `localStorage` for instant load times even offline or on refresh, with manual refresh (`#gamesRefreshBtn`) and retry handling.
-      - Header info button opens a compact guide explaining how to switch the main screen to File mode and upload/drop a ROM, with the supported console and extension list.
+      - Header info button opens a compact guide explaining how to switch the main screen to File mode and upload/drop a ROM, with the supported console and extension list. Its info, refresh, and close controls use the Arcade magenta hover glow; the close icon is an aligned inline SVG.
       - Integrated into submenu persistence (`suabe2_active_submenu: 'games'`) and JSON export/import.
 
 22. **Aesthetic Themes & Color-Coding Consistency (`#themeSelect`)**:
