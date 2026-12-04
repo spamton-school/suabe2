@@ -4513,7 +4513,7 @@ loadSuabeDataUri();
             }
         }
 
-        function buildViewerHtml({ initialUrl, displayUrl, pageTitle }) {
+        function buildViewerHtml({ initialUrl, displayUrl, pageTitle, fileMode = false }) {
             const faviconLink = currentFavicon ? `<link rel="icon" type="image/x-icon" href="${currentFavicon.url}">` : '';
             const faviconUrlSafe = currentFavicon ? currentFavicon.url.replace(/"/g, '&quot;') : '';
             const safeDisplayUrl = (displayUrl || '').replace(/"/g, '&quot;');
@@ -4632,6 +4632,18 @@ loadSuabeDataUri();
         }
         .bar-btn:active {
             transform: scale(0.95);
+        }
+        .bar-btn.file-only,
+        .bar-btn.file-only:hover,
+        .bar-btn.file-only:active {
+            color: #666;
+            border-color: transparent;
+            background: transparent;
+            box-shadow: none;
+            filter: grayscale(1);
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
         }
         .url-container {
             flex: 1;
@@ -4866,7 +4878,7 @@ loadSuabeDataUri();
         </div>
         <div class="spacer"></div>
         <div class="controls-group">
-            <button id="devtoolsBtn" class="bar-btn" title="Inspect iframe elements (same-origin only)">
+            <button id="devtoolsBtn" class="bar-btn${fileMode ? '' : ' file-only'}" title="${fileMode ? 'Inspect iframe elements (same-origin only)' : 'File only'}" aria-disabled="${fileMode ? 'false' : 'true'}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="16 18 22 12 16 6"></polyline>
                     <polyline points="8 6 2 12 8 18"></polyline>
@@ -4913,6 +4925,7 @@ loadSuabeDataUri();
 
             var autoHide = ${getSetting('autoHideTopbar')};
             var searchFallback = ${getSetting('searchFallback')};
+            var viewerIsFile = ${fileMode ? 'true' : 'false'};
 
             const enterFsSvg = '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
             const exitFsSvg = '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>';
@@ -4982,6 +4995,7 @@ loadSuabeDataUri();
                 var url = formatViewerUrl(raw);
                 if (!url) return;
                 if (navUrl) navUrl.value = url;
+                setViewerFileMode(false);
                 if (iframe) iframe.src = url;
                 addViewerHistory('url', { url: url });
             }
@@ -4996,6 +5010,7 @@ loadSuabeDataUri();
 
             function handleViewerFile(file) {
                 if (!file) return;
+                setViewerFileMode(true);
                 var ext = (file.name.split('.').pop() || '').toLowerCase();
                 var isFlash = ext === 'swf';
                 var isRetroRom = ['gba', 'gb', 'gbc', 'nes', 'snes', 'smc', 'sfc', 'md', 'gen', 'bin', 'n64', 'z64', 'nds'].indexOf(ext) !== -1;
@@ -5271,8 +5286,42 @@ loadSuabeDataUri();
 
             function setDevtoolsButton(active, title) {
                 if (!devtoolsBtn) return;
+                if (!viewerIsFile) {
+                    active = false;
+                    title = 'File only';
+                }
                 devtoolsBtn.classList.toggle('active-tool', !!active);
+                devtoolsBtn.classList.toggle('file-only', !viewerIsFile);
+                devtoolsBtn.setAttribute('aria-disabled', viewerIsFile ? 'false' : 'true');
                 devtoolsBtn.title = title || (active ? 'Hide iframe inspector' : 'Inspect iframe elements (same-origin only)');
+            }
+
+            function hideErudaEntryButton(target) {
+                if (!target || !target.doc || !target.win.eruda) return;
+                var style = target.doc.getElementById('suabeErudaEntryHidden');
+                if (!style) {
+                    style = target.doc.createElement('style');
+                    style.id = 'suabeErudaEntryHidden';
+                    style.textContent = '.eruda-entry-btn, #eruda-entry-btn { display: none !important; }';
+                    (target.doc.head || target.doc.documentElement).appendChild(style);
+                }
+                try {
+                    var entry = target.win.eruda._entryBtn && target.win.eruda._entryBtn.get ? target.win.eruda._entryBtn.get() : null;
+                    if (entry) entry.style.setProperty('display', 'none', 'important');
+                } catch (e) {}
+            }
+
+            function setViewerFileMode(isFile) {
+                viewerIsFile = !!isFile;
+                if (!viewerIsFile) {
+                    devtoolsRequested = false;
+                    var target = getInspectableFrame();
+                    if (target && target.win.eruda && target.win.eruda._isInit) {
+                        try { target.win.eruda.hide(); } catch (e) {}
+                        hideErudaEntryButton(target);
+                    }
+                }
+                setDevtoolsButton(false);
             }
 
             function getInspectableFrame() {
@@ -5289,6 +5338,10 @@ loadSuabeDataUri();
             }
 
             function syncIframeInspector() {
+                if (!viewerIsFile) {
+                    setDevtoolsButton(false, 'File only');
+                    return;
+                }
                 var target = getInspectableFrame();
                 if (!target) {
                     setDevtoolsButton(false, 'Cannot inspect this cross-origin iframe; browser security blocks access.');
@@ -5307,6 +5360,7 @@ loadSuabeDataUri();
                     try {
                         if (!target.win.eruda._isInit) target.win.eruda.init();
                         target.win.eruda.show();
+                        hideErudaEntryButton(target);
                         setDevtoolsButton(true);
                     } catch (e) {
                         devtoolsRequested = false;
@@ -5333,9 +5387,11 @@ loadSuabeDataUri();
                         if (!target.win.eruda._isInit) target.win.eruda.init();
                         if (devtoolsRequested) {
                             target.win.eruda.show();
+                            hideErudaEntryButton(target);
                             setDevtoolsButton(true);
                         } else {
                             target.win.eruda.hide();
+                            hideErudaEntryButton(target);
                             setDevtoolsButton(false);
                         }
                     } catch (e) {
@@ -5354,8 +5410,9 @@ loadSuabeDataUri();
             }
 
             if (devtoolsBtn) {
-                devtoolsBtn.title = 'Inspect iframe elements (same-origin only)';
+                setDevtoolsButton(false);
                 devtoolsBtn.addEventListener('click', function() {
+                    if (!viewerIsFile) return;
                     if (!getInspectableFrame()) {
                         devtoolsRequested = false;
                         setDevtoolsButton(false, 'Cannot inspect this cross-origin iframe; browser security blocks access.');
@@ -5476,7 +5533,8 @@ loadSuabeDataUri();
                 const viewerHtml = buildViewerHtml({
                     initialUrl: contentBlobUrl,
                     displayUrl: filename || 'document.html',
-                    pageTitle: pageTitle
+                    pageTitle: pageTitle,
+                    fileMode: true
                 });
                 openViewerDocument(viewerHtml);
             } else {
@@ -5542,7 +5600,8 @@ loadSuabeDataUri();
                 const viewerHtml = buildViewerHtml({
                     initialUrl: contentBlobUrl,
                     displayUrl: filename || 'document.txt',
-                    pageTitle: pageTitle
+                    pageTitle: pageTitle,
+                    fileMode: true
                 });
                 openViewerDocument(viewerHtml);
             } else {
@@ -5640,7 +5699,8 @@ loadSuabeDataUri();
                 const viewerHtml = buildViewerHtml({
                     initialUrl: contentBlobUrl,
                     displayUrl: filename || 'game.swf',
-                    pageTitle: pageTitle
+                    pageTitle: pageTitle,
+                    fileMode: true
                 });
                 openViewerDocument(viewerHtml);
             } else {
@@ -5692,7 +5752,8 @@ loadSuabeDataUri();
                 const viewerHtml = buildViewerHtml({
                     initialUrl: contentBlobUrl,
                     displayUrl: filename || 'game.rom',
-                    pageTitle: pageTitle
+                    pageTitle: pageTitle,
+                    fileMode: true
                 });
                 openViewerDocument(viewerHtml);
             } else {
@@ -5913,7 +5974,8 @@ loadSuabeDataUri();
                     const viewerHtml = buildViewerHtml({
                         initialUrl: validUrl,
                         displayUrl: validUrl,
-                        pageTitle: pageTitle
+                        pageTitle: pageTitle,
+                        fileMode: false
                     });
                     openViewerDocument(viewerHtml);
                 } else {
