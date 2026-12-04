@@ -215,7 +215,7 @@ The dev build contains experimental features and forward-looking additions.
 
 20. **Network & Offline Build Manager (`#networkBtn` & `#networkPanel`)**:
     - Dedicated Network button (`#networkBtn`) styled in cyan/blue theme (`#00d9ff`) positioned immediately to the left of `#dataUriBtn`.
-    - Includes an animated notification dot (`#networkUpdateBadge`) and pulsing ring animation (`@keyframes updatePulse`) that triggers when updates to cached builds are detected.
+    - Includes an animated notification dot (`#networkUpdateBadge`) and pulsing ring animation (`@keyframes updatePulse`) whenever a newer downloadable build date is detected. The running dev build date is compared against the latest GitHub commit date for `dev/suabe2_dev.html` (with `releases.json` as fallback), even when the build was not cached through the panel; checks run at startup, on panel open, and after reconnecting. The dev build date stamp and manifest `updatedAt` must be kept current when publishing.
     - Network Panel (`#networkPanel`) features:
       - Live connection indicator displaying online/offline state via `navigator.onLine` and `online`/`offline` window events.
       - Update detection notification banner (`#networkUpdateBanner`) informing the user of available build updates.

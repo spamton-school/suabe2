@@ -2776,6 +2776,7 @@
                 if (networkPanel) networkPanel.classList.add('active');
                 try { localStorage.setItem('suabe2_active_submenu', 'network'); } catch (e) {}
                 renderBuildsList();
+                checkForBuildUpdates(false);
                 updateNetworkIndicator();
                 updateSwStatus();
             } else if (panelToOpen === 'games') {
@@ -3738,6 +3739,8 @@ loadSuabeDataUri();
         }
 
         // ========== Offline Builds & Network Manager ==========
+        // Date-only stamp of this running dev build; keep synchronized with releases.json when publishing.
+        const CURRENT_BUILD_DATE = '2026-12-04';
         const DEFAULT_BUILDS = [
             {
                 id: 'dev',
@@ -3761,6 +3764,7 @@ loadSuabeDataUri();
 
         let cachedReleasesData = null;
         let updateAvailableBuilds = new Set();
+        let isCheckingBuildUpdates = false;
 
         function getBuildStorageKey(buildId) {
             return 'suabe2_cached_build_' + buildId;
@@ -4196,36 +4200,75 @@ loadSuabeDataUri();
             }
         }
 
+        function toBuildDate(value) {
+            if (!value) return null;
+            const parsed = new Date(value);
+            return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+        }
+
+        async function getLatestBuildDate(build) {
+            // The GitHub commit API is the source of truth for file update dates.
+            if (build.id === 'dev') {
+                try {
+                    const apiUrl = 'https://api.github.com/repos/spamton-school/suabe2/commits?path=dev/suabe2_dev.html&per_page=1';
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 5000);
+                    const response = await fetch(apiUrl, { cache: 'no-store', signal: controller.signal, headers: { 'Accept': 'application/vnd.github+json' } });
+                    clearTimeout(timeout);
+                    if (response.ok) {
+                        const commits = await response.json();
+                        const commitDate = commits && commits[0] && commits[0].commit &&
+                            ((commits[0].commit.author && commits[0].commit.author.date) ||
+                            (commits[0].commit.committer && commits[0].commit.committer.date));
+                        const githubDate = toBuildDate(commitDate);
+                        if (githubDate) return githubDate;
+                    }
+                } catch (e) {
+                    // Use the CDN release manifest as the fallback when the GitHub API is unavailable.
+                }
+            }
+            return toBuildDate(build.updatedAt);
+        }
+
         async function checkForBuildUpdates(manual = false) {
+            if (isCheckingBuildUpdates) return;
+            isCheckingBuildUpdates = true;
             if (manual) showStatus('Checking for updates...', 'info');
             try {
                 const builds = await fetchReleasesList();
                 let foundNewUpdate = false;
+                updateAvailableBuilds.clear();
 
-                builds.forEach(build => {
+                for (const build of builds) {
+                    const latestDate = await getLatestBuildDate(build);
+                    const installedDates = [];
+
+                    // The currently running dev app is an installed build even if it was not downloaded through this panel.
+                    if (build.id === 'dev') installedDates.push(CURRENT_BUILD_DATE);
                     if (isBuildCached(build.id)) {
                         const localMeta = getBuildMeta(build.id);
-                        if (localMeta && build.updatedAt) {
-                            const localTime = new Date(localMeta.updatedAt).getTime();
-                            const remoteTime = new Date(build.updatedAt).getTime();
-                            if (remoteTime > localTime) {
-                                updateAvailableBuilds.add(build.id);
-                                foundNewUpdate = true;
-                            }
-                        }
+                        const cachedDate = localMeta && toBuildDate(localMeta.updatedAt);
+                        if (cachedDate) installedDates.push(cachedDate);
                     }
-                });
+
+                    if (latestDate && installedDates.some(installedDate => latestDate > installedDate)) {
+                        updateAvailableBuilds.add(build.id);
+                        foundNewUpdate = true;
+                    }
+                }
 
                 checkUpdateBadgeState();
                 renderBuildsList();
 
-                if (foundNewUpdate) {
+                if (foundNewUpdate && manual) {
                     showStatus('⚡ An update for SUABE 2 is available! Open the Network panel.', 'info');
-                } else if (manual) {
-                    showStatus('All cached builds are up to date!', 'success');
+                } else if (!foundNewUpdate && manual) {
+                    showStatus('All installed builds are up to date!', 'success');
                 }
             } catch(e) {
                 if (manual) showStatus('Could not check updates (offline)', 'error');
+            } finally {
+                isCheckingBuildUpdates = false;
             }
         }
 
@@ -6072,7 +6115,10 @@ loadSuabeDataUri();
         if (networkCheckUpdatesBtn) {
             networkCheckUpdatesBtn.addEventListener('click', () => checkForBuildUpdates(true));
         }
-        window.addEventListener('online', updateNetworkIndicator);
+        window.addEventListener('online', () => {
+            updateNetworkIndicator();
+            checkForBuildUpdates(false);
+        });
         window.addEventListener('offline', updateNetworkIndicator);
 
         // Favicon list container drag and scroll hint listeners
