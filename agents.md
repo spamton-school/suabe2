@@ -255,6 +255,7 @@ The dev build contains experimental features and forward-looking additions.
       - Clicking any game card resolves `{COVER_URL}` and `{HTML_URL}` and fetches game HTML directly from jsDelivr CDN to launch same-origin via `openFileAsHtml` (with automatic `<base href>` injection for CDN assets), ensuring pointer lock, keyboard lock, full game permissions, and in-game DevTools element inspection work out-of-the-box. Falls back cleanly to URL iframe embed for external sites.
       - Offline caching under `suabe2_gn_zones_cache` in `localStorage` for instant load times even offline or on refresh, with manual refresh (`#gamesRefreshBtn`) and retry handling.
       - Header info button opens a compact guide explaining how to switch the main screen to File mode and upload/drop a ROM, with the supported console and extension list. Its info, refresh, and close controls use the Arcade magenta hover glow; the close icon is an aligned inline SVG.
+      - All top-menu buttons share a consistent raised, accent-colored hover halo. Their SVG strokes/fills use `currentColor`, including the two gamepad-button circles, so every icon responds to hover.
       - Integrated into submenu persistence (`suabe2_active_submenu: 'games'`) and JSON export/import.
 
 22. **Aesthetic Themes & Color-Coding Consistency (`#themeSelect`)**:

@@ -325,6 +325,7 @@
         }
 
         .settings-btn {
+            --menu-accent: #00d9ff; --menu-glow: rgba(0, 217, 255, 0.25);
             background: none;
             border: 2px solid #404040;
             color: #999;
@@ -347,6 +348,7 @@
         }
 
         .games-btn {
+            --menu-accent: #ff3366; --menu-glow: rgba(255, 51, 102, 0.25);
             background: none;
             border: 2px solid #404040;
             color: #999;
@@ -380,6 +382,7 @@
         }
 
         .network-btn {
+            --menu-accent: #00d9ff; --menu-glow: rgba(0, 217, 255, 0.25);
             background: none;
             border: 2px solid #404040;
             color: #999;
@@ -409,6 +412,7 @@
         }
 
         .network-btn.has-update {
+            --menu-accent: #ff9d3d; --menu-glow: rgba(255, 157, 61, 0.5);
             border-color: #ff9d3d !important;
             box-shadow: 0 0 12px rgba(255, 157, 61, 0.5) !important;
             animation: updatePulse 2s infinite;
@@ -446,6 +450,7 @@
         }
 
         .datauri-btn {
+            --menu-accent: #00ff88; --menu-glow: rgba(0, 255, 136, 0.25);
             background: none;
             border: 2px solid #404040;
             color: #999;
@@ -472,6 +477,7 @@
         }
 
         .favicon-btn {
+            --menu-accent: #9d4edd; --menu-glow: rgba(157, 78, 221, 0.25);
             background: none;
             border: 2px solid #404040;
             color: #999;
@@ -492,6 +498,15 @@
             color: #9d4edd;
             box-shadow: 0 0 10px rgba(157, 78, 221, 0.2);
         }
+
+        /* Consistent lift and accent-colored halo across every header menu. */
+        .button-group > button:hover {
+            border-color: var(--menu-accent);
+            color: var(--menu-accent);
+            box-shadow: 0 0 10px var(--menu-glow);
+            transform: translateY(-2px);
+        }
+        .button-group > button:hover svg { color: var(--menu-accent); }
 
         .datauri-panel {
             position: fixed;
@@ -2236,16 +2251,16 @@
             <h1>SUABE 2 <span class="dev-badge">DEV</span></h1>
             <div class="button-group">
                 <button class="games-btn" id="gamesBtn" title="Games Arcade">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#999999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
                         <rect x="2" y="6" width="20" height="12" rx="6"></rect>
                         <line x1="6" y1="12" x2="10" y2="12"></line>
                         <line x1="8" y1="10" x2="8" y2="14"></line>
-                        <circle cx="15.5" cy="13" r="1" fill="#999999"></circle>
-                        <circle cx="18" cy="11" r="1" fill="#999999"></circle>
+                        <circle cx="15.5" cy="13" r="1" fill="currentColor"></circle>
+                        <circle cx="18" cy="11" r="1" fill="currentColor"></circle>
                     </svg>
                 </button>
                 <button class="network-btn" id="networkBtn" title="Offline Builds & Updates">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#999999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
                         <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
                         <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
                         <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
@@ -2253,9 +2268,9 @@
                     </svg>
                     <span class="network-badge" id="networkUpdateBadge"></span>
                 </button>
-                <button class="datauri-btn" id="dataUriBtn" title="HTML Data URI Generator"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#999999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></button>
-                <button class="favicon-btn" id="faviconBtn"><svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" style="display: block;"><path stroke="#999999" stroke-width="2" d="M10 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm9 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/><path stroke="#999999" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m10 15 .211-.106a4 4 0 0 1 3.578 0L14 15m3-6-1.65-4.125a1 1 0 0 0-1.245-.577l-1.473.491a2 2 0 0 1-1.264 0L9.894 4.3a1 1 0 0 0-1.245.576L7 9m-4 1c7.5-1 11-1 18 0"/></svg></button>
-                <button class="settings-btn" id="settingsBtn"><svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><path d="M19.4,13c0-0.3,0.1-0.7,0.1-1s0-0.7-0.1-1l2.1-1.5c0.2-0.1,0.3-0.4,0.1-0.7l-2-3.5C19.5,5,19.2,4.9,19,5l-2.4,1.1c-0.5-0.4-1.2-0.8-1.8-1l-0.3-2.6C14.5,2.2,14.3,2,14,2h-4C9.7,2,9.5,2.2,9.5,2.5L9.2,5C8.5,5.3,7.9,5.6,7.4,6L5,5C4.8,4.9,4.5,5,4.4,5.2l-2,3.5C2.2,9,2.2,9.3,2.5,9.4L4.6,11c0,0.3-0.1,0.7-0.1,1s0,0.7,0.1,1l-2.1,1.5c-0.2,0.1-0.3,0.4-0.1,0.7l2,3.5C4.5,19,4.8,19.1,5,19l2.4-1.1c0.5,0.4,1.2,0.8,1.8,1l0.3,2.6c0,0.3,0.2,0.5,0.5,0.5h4c0.3,0,0.5-0.2,0.5-0.5l0.3-2.6c0.7-0.3,1.3-0.6,1.8-1L19,19c0.2,0.1,0.5,0,0.6-0.2l2-3.5c0.1-0.2,0.1-0.5-0.1-0.7L19.4,13z M12,16c-2.2,0-4-1.8-4-4s1.8-4,4-4s4,1.8,4,4S14.2,16,12,16z" fill="#999999"/></svg></button>
+                <button class="datauri-btn" id="dataUriBtn" title="HTML Data URI Generator"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></button>
+                <button class="favicon-btn" id="faviconBtn"><svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" style="display: block;"><path stroke="currentColor" stroke-width="2" d="M10 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm9 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m10 15 .211-.106a4 4 0 0 1 3.578 0L14 15m3-6-1.65-4.125a1 1 0 0 0-1.245-.577l-1.473.491a2 2 0 0 1-1.264 0L9.894 4.3a1 1 0 0 0-1.245.576L7 9m-4 1c7.5-1 11-1 18 0"/></svg></button>
+                <button class="settings-btn" id="settingsBtn"><svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><path d="M19.4,13c0-0.3,0.1-0.7,0.1-1s0-0.7-0.1-1l2.1-1.5c0.2-0.1,0.3-0.4,0.1-0.7l-2-3.5C19.5,5,19.2,4.9,19,5l-2.4,1.1c-0.5-0.4-1.2-0.8-1.8-1l-0.3-2.6C14.5,2.2,14.3,2,14,2h-4C9.7,2,9.5,2.2,9.5,2.5L9.2,5C8.5,5.3,7.9,5.6,7.4,6L5,5C4.8,4.9,4.5,5,4.4,5.2l-2,3.5C2.2,9,2.2,9.3,2.5,9.4L4.6,11c0,0.3-0.1,0.7-0.1,1s0,0.7,0.1,1l-2.1,1.5c-0.2,0.1-0.3,0.4-0.1,0.7l2,3.5C4.5,19,4.8,19.1,5,19l2.4-1.1c0.5,0.4,1.2,0.8,1.8,1l0.3,2.6c0,0.3,0.2,0.5,0.5,0.5h4c0.3,0,0.5-0.2,0.5-0.5l0.3-2.6c0.7-0.3,1.3-0.6,1.8-1L19,19c0.2,0.1,0.5,0,0.6-0.2l2-3.5c0.1-0.2,0.1-0.5-0.1-0.7L19.4,13z M12,16c-2.2,0-4-1.8-4-4s1.8-4,4-4s4,1.8,4,4S14.2,16,12,16z" fill="currentColor"/></svg></button>
             </div>
         </div>
 
