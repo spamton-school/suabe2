@@ -254,6 +254,7 @@ The dev build contains experimental features and forward-looking additions.
       - **Virtualized infinite scrolling**: the full local catalog remains searchable, while `renderMoreGames()` computes the visible row range plus three overscan rows and maintains top/bottom spacer elements. Scroll updates are requestAnimationFrame-throttled, and off-screen card DOM nodes are culled and recreated as needed, keeping DOM size bounded even for very large catalogs. Grid column count adapts to available width while each card's dimensions remain fixed.
       - Clicking any game card resolves `{COVER_URL}` and `{HTML_URL}` and fetches game HTML directly from jsDelivr CDN to launch same-origin via `openFileAsHtml` (with automatic `<base href>` injection for CDN assets), ensuring pointer lock, keyboard lock, full game permissions, and in-game DevTools element inspection work out-of-the-box. Falls back cleanly to URL iframe embed for external sites.
       - Offline caching under `suabe2_gn_zones_cache` in `localStorage` for instant load times even offline or on refresh, with manual refresh (`#gamesRefreshBtn`) and retry handling.
+      - Header info button opens a compact guide explaining how to switch the main screen to File mode and upload/drop a ROM, with the supported console and extension list.
       - Integrated into submenu persistence (`suabe2_active_submenu: 'games'`) and JSON export/import.
 
 22. **Aesthetic Themes & Color-Coding Consistency (`#themeSelect`)**:
@@ -290,7 +291,7 @@ The dev build contains experimental features and forward-looking additions.
 25. **Client-Side ROM Emulation via EmulatorJS (`openFileAsRom`)**:
     - Native client-side support for retro gaming ROMs (`.gba`, `.gb`, `.gbc`, `.nes`, `.snes`, `.smc`, `.sfc`, `.md`, `.gen`, `.bin`, `.n64`, `.z64`, `.nds`).
     - Automatically maps file extension to the corresponding EmulatorJS core (`gba`, `gb`, `nes`, `snes`, `segaMD`, `n64`, `nds`).
-    - Generates self-contained emulator wrapper via `buildRomPlayerHtml` loading the official EmulatorJS WebAssembly player from jsDelivr CDN (`https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/loader.js`).
+    - Generates a self-contained emulator wrapper via `buildRomPlayerHtml`, loading the official stable EmulatorJS player from `https://cdn.emulatorjs.org/stable/data/loader.js` with matching stable data assets. Avoid EmulatorJS `latest` here: the official CDN documentation says it tracks `main` and may occasionally be broken; inconsistent gamepad assets can cause `GamepadHandler is not defined` (see https://emulatorjs.org/docs/cdn/).
     - Seamlessly integrated with SUABE 2's IndexedDB file cache (`IDBStorage`) for large ROMs ($>5\text{MB}$), history caching, and topbar in-viewer file uploads.
     - History items display a distinct `ROM` badge (e.g. `💾 ROM`) and can be re-launched instantly from cache.
 

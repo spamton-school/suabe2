@@ -677,7 +677,38 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 12px;
+            position: relative;
         }
+
+        .games-header-actions { display: flex; align-items: center; gap: 7px; }
+        .games-info-btn {
+            width: 28px; height: 28px; padding: 0; display: inline-flex;
+            align-items: center; justify-content: center; color: #aaa;
+            background: transparent; border: 1px solid #444; border-radius: 6px;
+            cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+        .games-info-btn:hover, .games-info-btn[aria-expanded="true"] {
+            color: #ff3366; border-color: #ff3366; background: rgba(255, 51, 102, 0.1);
+        }
+        .games-info-popover {
+            display: none; position: absolute; top: 38px; right: 0; width: 320px;
+            max-width: calc(100vw - 48px); padding: 14px; color: #ddd;
+            background: #171717; border: 1px solid #4a4a4a; border-radius: 8px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); z-index: 20;
+            font-size: 12px; line-height: 1.5;
+        }
+        .games-info-popover.active { display: block; }
+        .games-info-popover h3 { margin: 0 0 7px; color: #ff6b8d; font-size: 14px; }
+        .games-info-popover p { margin: 0 0 10px; color: #bbb; }
+        .games-info-popover ul { margin: 0; padding-left: 18px; color: #c8c8c8; }
+        .games-info-popover li { margin: 3px 0; }
+        .games-info-popover code { color: #ffb0c1; font-family: inherit; }
+        .games-info-close {
+            position: absolute; top: 8px; right: 8px; width: 23px; height: 23px;
+            color: #999; background: transparent; border: 1px solid #444;
+            border-radius: 5px; cursor: pointer;
+        }
+        .games-info-close:hover { color: #fff; border-color: #ff3366; }
 
         .games-panel-header h2 {
             font-size: 18px;
@@ -2438,11 +2469,30 @@
     <div class="games-panel" id="gamesPanel">
         <div class="games-panel-header">
             <h2>Games Arcade <span class="games-count-badge" id="gamesCountBadge">0</span></h2>
-            <button class="games-refresh-btn" id="gamesRefreshBtn" title="Refresh Games Catalog">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/>
-                </svg>
-            </button>
+            <div class="games-header-actions">
+                <button class="games-info-btn" id="gamesInfoBtn" type="button" title="How to play your own ROMs" aria-label="How to play your own ROMs" aria-expanded="false" aria-controls="gamesInfoPopover">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><circle cx="12" cy="8" r="0.7" fill="currentColor" stroke="none"></circle></svg>
+                </button>
+                <button class="games-refresh-btn" id="gamesRefreshBtn" title="Refresh Games Catalog">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="games-info-popover" id="gamesInfoPopover" role="dialog" aria-labelledby="gamesInfoTitle" aria-hidden="true">
+                <button class="games-info-close" id="gamesInfoClose" type="button" aria-label="Close ROM information">×</button>
+                <h3 id="gamesInfoTitle">Play your own ROMs</h3>
+                <p>Switch SUABE's main screen to <b>File</b> mode, then choose a ROM file or drag it onto the page. It opens in the built-in browser emulator.</p>
+                <ul>
+                    <li><b>Game Boy / Game Boy Color:</b> <code>.gb</code>, <code>.gbc</code></li>
+                    <li><b>Game Boy Advance:</b> <code>.gba</code></li>
+                    <li><b>Nintendo Entertainment System:</b> <code>.nes</code></li>
+                    <li><b>Super Nintendo:</b> <code>.snes</code>, <code>.smc</code>, <code>.sfc</code></li>
+                    <li><b>Sega Genesis / Mega Drive:</b> <code>.md</code>, <code>.gen</code>, <code>.bin</code></li>
+                    <li><b>Nintendo 64:</b> <code>.n64</code>, <code>.z64</code></li>
+                    <li><b>Nintendo DS:</b> <code>.nds</code></li>
+                </ul>
+            </div>
         </div>
         <div class="games-search-bar">
             <input type="text" id="gamesSearchInput" placeholder="Search 850+ games..." autocomplete="off">
@@ -2751,6 +2801,9 @@
         const gamesTagSelect = document.getElementById('gamesTagSelect');
         const gamesGrid = document.getElementById('gamesGrid');
         const gamesRefreshBtn = document.getElementById('gamesRefreshBtn');
+        const gamesInfoBtn = document.getElementById('gamesInfoBtn');
+        const gamesInfoPopover = document.getElementById('gamesInfoPopover');
+        const gamesInfoClose = document.getElementById('gamesInfoClose');
 
         // ========== Panel Management ==========
         function openPanel(panelToOpen) {
@@ -5042,7 +5095,7 @@ loadSuabeDataUri();
                     var reader = new FileReader();
                     reader.onload = function(evt) {
                         var romDataUrl = evt.target.result;
-                        var romHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* { margin:0; padding:0; box-sizing:border-box; } html, body { width:100%; height:100%; overflow:hidden; background:#000; } #game-container { width:100%; height:100%; }<\\/style><\\/head><body><div id="game-container"><\\/div><script>window.EJS_player="#game-container";window.EJS_core="' + core + '";window.EJS_gameUrl="' + romDataUrl + '";window.EJS_pathtodata="https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/";window.EJS_startOnLoaded=true;<\\/script><script src="https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/loader.js"><\\/script><\\/body><\\/html>';
+                        var romHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* { margin:0; padding:0; box-sizing:border-box; } html, body { width:100%; height:100%; overflow:hidden; background:#000; } #game-container { width:100%; height:100%; }<\\/style><\\/head><body><div id="game-container"><\\/div><script>window.EJS_player="#game-container";window.EJS_core="' + core + '";window.EJS_gameUrl="' + romDataUrl + '";window.EJS_pathtodata="https://cdn.emulatorjs.org/stable/data/";window.EJS_startOnLoaded=true;<\\/script><script src="https://cdn.emulatorjs.org/stable/data/loader.js"><\\/script><\\/body><\\/html>';
                         var blob = new Blob([romHtml], { type: 'text/html;charset=utf-8' });
                         var blobUrl = URL.createObjectURL(blob);
                         if (iframe) iframe.src = blobUrl;
@@ -5733,11 +5786,11 @@ loadSuabeDataUri();
         window.EJS_player = '#game-container';
         window.EJS_core = '${core}';
         window.EJS_gameUrl = '${romDataUrl}';
-        window.EJS_pathtodata = 'https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/';
+        window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
         window.EJS_startOnLoaded = true;
         window.EJS_color = '#00d9ff';
     <\/script>
-    <script src="https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/loader.js"><\/script>
+    <script src="https://cdn.emulatorjs.org/stable/data/loader.js"><\/script>
 </body>
 </html>`;
         }
@@ -6540,6 +6593,27 @@ loadSuabeDataUri();
         if (gamesTagSelect) {
             gamesTagSelect.addEventListener('change', filterAndRenderGames);
         }
+
+        function setGamesInfoOpen(isOpen) {
+            if (!gamesInfoPopover || !gamesInfoBtn) return;
+            gamesInfoPopover.classList.toggle('active', !!isOpen);
+            gamesInfoPopover.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+            gamesInfoBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+        if (gamesInfoBtn) gamesInfoBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            setGamesInfoOpen(!gamesInfoPopover.classList.contains('active'));
+        });
+        if (gamesInfoClose) gamesInfoClose.addEventListener('click', () => setGamesInfoOpen(false));
+        document.addEventListener('click', (event) => {
+            if (gamesInfoPopover && gamesInfoBtn && gamesInfoPopover.classList.contains('active') &&
+                !gamesInfoPopover.contains(event.target) && !gamesInfoBtn.contains(event.target)) {
+                setGamesInfoOpen(false);
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && gamesInfoPopover && gamesInfoPopover.classList.contains('active')) setGamesInfoOpen(false);
+        });
 
         if (gamesRefreshBtn) {
             gamesRefreshBtn.addEventListener('click', () => {
