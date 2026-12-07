@@ -10,6 +10,7 @@ This document provides context, technical architecture, and feature specificatio
 suabe2/
 ├── .nojekyll                  # Bypasses Jekyll on GitHub Pages for static file serving
 ├── agents.md                  # Project reference and instructions for AI agents
+├── image_dev.html             # Root full-screen HTML launcher for the development build
 ├── index.html                 # Root GitHub Pages entrypoint & offline loader
 ├── releases.json              # Version catalog and metadata for downloadable builds
 ├── sw.js                      # Root Service Worker for offline PWA caching & DNS bypass
@@ -63,6 +64,7 @@ SUABE 2 is a single-file, zero-dependency client-side tab cloaker and content vi
 6. **Loaders / Launchers (`stable/image.svg` & `dev/image.svg`)**:
    - `stable/image.svg`: Lightweight SVG loader fetching `stable/suabe2.html` from jsDelivr CDN (`https://cdn.jsdelivr.net/gh/spamton-school/suabe2@main/stable/suabe2.html`).
    - `dev/image.svg`: Lightweight SVG loader fetching `dev/suabe2_dev.html` from jsDelivr CDN (`https://cdn.jsdelivr.net/gh/spamton-school/suabe2@main/dev/suabe2_dev.html`).
+   - Root `image_dev.html`: Full-screen HTML/iframe launcher fetching the current development build from `https://cdn.jsdelivr.net/gh/spamton-school/suabe2@main/dev/suabe2_dev.html`, with fullscreen/gamepad permissions and a retryable network error state.
 
 ---
 
